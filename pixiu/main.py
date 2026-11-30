@@ -1,8 +1,10 @@
 import argparse
 from multiprocessing import (Pool, Process, Manager, Queue, Value)
+from pixiu.api import utc_from_timestamp
 from pixiu.chart.live_server import PixiuChartLiveServer
+from pixiu.chart.backtest_report import plan_report, write_backtest_report, write_comparison
+from pixiu.chart.report_capture import ReportCapture
 from pixiu.pxtester import PXTester
-from pixiu.chart.viewer import write_chart_replay_html
 from pixiu.builder import EABuilder
 from pixiu.optimizer import EAOptimizer
 from tabulate import tabulate
@@ -69,13 +71,12 @@ class MainApp:
     def build_test_runtime_options(args):
         fast = bool(getattr(args, "fast", False))
         explain_mode = getattr(args, "explain", "auto")
-        chart_report = bool(getattr(args, "chartreport", None))
         explain_enabled = explain_mode == "on" or (explain_mode == "auto" and not fast)
         runtime_options = {
             "profile": "fast" if fast else "default",
             "explain_enabled": explain_enabled,
-            "collect_graph_data": (not fast) or chart_report,
-            "collect_chart_replay": (not fast) or chart_report,
+            "collect_graph_data": not fast,
+            "collect_chart_replay": not fast,
             "graph_sample_ticks": 100 if fast else 1,
         }
         max_tick = getattr(args, "max_tick", None)
@@ -148,27 +149,6 @@ class MainApp:
         if not tag:
             return
         self.save_data(data, ext=f".{tag}.gd")
-
-    def save_chart_reports(self, output_path, graph_data):
-        if not output_path or not graph_data:
-            return []
-        saved = []
-        is_single_file = output_path.lower().endswith(".html") and len(graph_data) == 1
-        for test_name, item in graph_data.items():
-            replay = item.get("chart_replay") if isinstance(item, dict) else None
-            if replay is None:
-                continue
-            if is_single_file:
-                report_path = output_path
-            else:
-                safe_name = "".join(c if c.isalnum() or c in ("-", "_", ".") else "_" for c in test_name)
-                report_path = os.path.join(output_path, f"{self.tag}-{safe_name}.html")
-            saved.append(write_chart_replay_html(replay, report_path, title=f"{test_name} Chart Replay"))
-        if saved:
-            print("Chart report:")
-            for path in saved:
-                print(f"  {path}")
-        return saved
 
     def set_tag(self, tag):
         if tag is None:
@@ -254,7 +234,7 @@ class MainApp:
 
 
     def run_tester(self, test_config_path, test_name, script_path, log_path, print_log_type, result_value, graph,
-                   message_queue, graph_data, exec, runtime_options=None):
+                   message_queue, graph_data, exec, runtime_options=None, report_case=None):
         graph_server = None
         try:
             if graph:
@@ -263,15 +243,33 @@ class MainApp:
                            log_path=log_path, print_log_type=print_log_type, test_result=result_value,
                            tester_graph_server=graph_server, test_graph_data=graph_data,
                            runtime_options=runtime_options)
+            if report_case is not None:
+                pxt._offline_recorder = ReportCapture()
             if exec:
                 # pxt.execute("", sync=True)
                 pxt.execute_script("", sync=True)
             else:
                 pxt.execute("", sync=True)
-            return True
-        except:
+        except Exception:
             traceback.print_exc()
-        return False
+            return False if report_case is None else {'name': test_name, 'status': 'failed', 'error': 'Tester failed'}
+        if report_case is None:
+            return True
+        row = {'name': test_name, 'status': 'failed'}
+        try:
+            report = pxt._offline_recorder.build(pxt, report_case, test_name)
+            run = report['run']
+            window = run['actual_window']
+            row.update(execution_status=run['execution_status'], symbol=run['symbol'], currency=run['currency'],
+                       window=' to '.join(str(utc_from_timestamp(window[key])) for key in ('first_time', 'last_time'))
+                       if window and None not in window.values() else None,
+                       cost_model=run['cost_model'], metrics=report['native_report'], derived=report['derived_report'])
+            row['path'] = write_backtest_report(report, report_case['template'], report_case['path'],
+                                                replace=report_case.get('replace', True))
+            row['status'] = 'written'
+        except Exception as exc:
+            row['error'] = f'{type(exc).__name__}: {exc}'
+        return row
 
     #
     # def run_tester(self, test_config_path, test_name, script_path, log_path, print_log_type, result_value, graph,
@@ -306,57 +304,7 @@ class MainApp:
 
 
     def start_mp(self, args, manager, message_queue):
-        # global g_graph_server
-        # test_config_path = args.testconfig
-        # test_name = args.testname, script_path = args.scriptpath,
-        # log_path = args.logpath, print_log_type = args.printlogtype
-        self.test_names = args.testname
-        #
-        results = {}
-        # manager = Manager()
-        pool_args = []
-        pool = Pool()
-        script_path = self.get_script_path(args)
-        if not script_path:
-            print(f"ERROR: Invalid Script Path.")
-            return 1
-
-        # q = manager.Queue()
-        for test_name in args.testname:
-            tr = manager.Value(c_wchar_p, '')
-            gd = manager.Value(c_wchar_p, '')
-            graph_data = manager.Value(c_wchar_p, '')
-            pool_args.append((args.testconfig, test_name, script_path, args.logpath, args.printlogtype, tr,
-                              args.graph, message_queue, gd, args.exec, args.runtime_options))
-            # results[test_name] = tr
-            results[test_name] = dict(result=tr, graph_data=gd)
-        #
-        for pa in pool_args:
-            pool.apply_async(self.run_tester, pa)
-        #
-        pool.close()
-        pool.join()
-        reports = {}
-        ri = {}
-        graph_data = {}
-        for tn in results:
-            try:
-                res = json.loads(results[tn]['result'].value)
-                ri[tn] = res
-                #
-                graph_data[tn] = json.loads(results[tn]['graph_data'].value)
-            except:
-                traceback.print_exc()
-        #
-        tag_data = dict(result=ri, utc_time=datetime.utcnow().isoformat())
-        self.save_tag_data(self.tag, tag_data)
-        self.save_tag_graph_data(self.tag, graph_data)
-        self.save_chart_reports(args.chartreport, graph_data)
-        #
-        self.__convert_report(reports, ri)
-        compare_reports = []
-        self.get_compare_reports(args, compare_reports)
-        self.output_report(reports, compare_reports)
+        return self._start_tests(args, manager, message_queue, parallel=True)
 
     def get_compare_reports(self, args, compare_reports):
         if args.compare:
@@ -374,43 +322,56 @@ class MainApp:
                 reports[key][tn] = ri[tn]['report'][key]
 
     def start_sp(self, args, manager, message_queue):
-        self.test_names = args.testname
-        #
+        return self._start_tests(args, manager, message_queue, parallel=False)
+
+    def _start_tests(self, args, manager, message_queue, parallel):
+        self.test_names = list(args.testname)
         results = {}
-        # manager = Manager()
-        pool_args = []
         script_path = self.get_script_path(args)
         if not script_path:
-            print(f"ERROR: Invalid Script Path.")
+            print("ERROR: Invalid Script Path.")
             return 1
-
+        cases, index = getattr(args, 'offline_report', ({}, None))
+        jobs = []
         for test_name in args.testname:
             tr = manager.Value(c_wchar_p, '')
             gd = manager.Value(c_wchar_p, '')
-            pool_args.append((args.testconfig, test_name, script_path, args.logpath, args.printlogtype, tr,
-                              args.graph, message_queue, gd, args.exec, args.runtime_options))
-            # results[test_name] = tr
+            jobs.append((args.testconfig, test_name, script_path, args.logpath, args.printlogtype, tr,
+                         args.graph, message_queue, gd, args.exec, args.runtime_options, cases.get(test_name)))
             results[test_name] = dict(result=tr, graph_data=gd)
-
-        #
-        for pa in pool_args:
-            self.run_tester(*pa)
-        #
+        if parallel:
+            with Pool(processes=min(len(jobs), os.cpu_count() or 1)) as pool:
+                running = [pool.apply_async(self.run_tester, job) for job in jobs]
+                summaries = [result.get() for result in running]
+        else:
+            summaries = [self.run_tester(*job) for job in jobs]
         reports = {}
         ri = {}
         graph_data = {}
-        for tn in results:
-            try:
-                res = json.loads(results[tn]['result'].value)
-                ri[tn] = res
-                graph_data[tn] = json.loads(results[tn]['graph_data'].value)
-            except:
-                traceback.print_exc()
-        #
+        for tn, result in results.items():
+            if result['result'].value:
+                ri[tn] = json.loads(result['result'].value)
+            if result['graph_data'].value:
+                graph_data[tn] = json.loads(result['graph_data'].value)
         tag_data = dict(result=ri, utc_time=datetime.utcnow().isoformat())
         self.save_tag_data(self.tag, tag_data)
         self.save_tag_graph_data(self.tag, graph_data)
-        self.save_chart_reports(args.chartreport, graph_data)
+        if cases:
+            for row in summaries:
+                if row['status'] == 'written':
+                    print(f"Chart report: {row['path']}")
+                else:
+                    print(f"ERROR: Chart report for {row['name']}: {row['error']}")
+            if index is not None:
+                try:
+                    print(f'Chart comparison: {write_comparison(index, summaries)}')
+                except (OSError, ValueError) as exc:
+                    print(f'ERROR: Chart comparison: {exc}')
+        if len(ri) != len(results):
+            print('ERROR: One or more tests did not return a native report.')
+        self.test_names = [name for name in self.test_names if name in ri]
+        if not self.test_names:
+            return 1
         self.__convert_report(reports, ri)
         compare_reports = []
         self.get_compare_reports(args, compare_reports)
@@ -501,10 +462,17 @@ def main(*args, **kwargs):
     parser_test.add_argument('-r', '--compare', nargs='+', help='Compare with the tags list')
     parser_test.add_argument('-g', '--graph', type=str, default=None,
                              help='Display tester live chart at the given URL, for example http://127.0.0.1:8051')
-    parser_test.add_argument('--chart-report', dest='chartreport', type=str, required=False,
-                             help='Write browser chart report HTML. Use a file path for one test or a directory for multiple tests.')
+    report_group = parser_test.add_mutually_exclusive_group()
+    report_group.add_argument('--chart-report', dest='chartreport', type=str,
+                             help='Set the offline HTML output path (default for a normal backtest: pxdata/reports/<run_id>/).'
+                                  ' Use a directory for multiple tests. Also enables export in --fast mode.')
+    report_group.add_argument('--no-chart-report', action='store_true', help='Disable offline report export.')
+    parser_test.add_argument('--report-template', help='Offline HTML template ID (default: review).')
+    parser_test.add_argument('--report-template-dir', help='Override the user HTML template directory.')
+    parser_test.add_argument('--report-layout', help='Initial display layout JSON file for an offline report.')
     parser_test.add_argument('--fast', action='store_true',
-                             help='Use a fast local test profile: report-only logs, sampled/disabled chart data, and explain off by default.')
+                             help='Use a fast local test profile: report-only logs, sampled/disabled chart data,'
+                                  ' and Explain and offline HTML export off by default.')
     parser_test.add_argument('--explain', choices=('auto', 'on', 'off'), default='auto',
                              help='Control EA Explain collection. auto keeps explain on normally and off in --fast mode.')
     parser_test.add_argument('--max-tick', dest='max_tick', type=int, required=False,
@@ -529,6 +497,18 @@ def main(*args, **kwargs):
     elif args.action_name == 'optimize':
         MainApp(args).optimize_ea(args.optimizeconfig, args.output, args.mode)
     else:
+        full_backtest = bool(args.scriptpath) and not args.exec
+        explicit_report = args.chartreport is not None
+        if explicit_report and not full_backtest:
+            parser_test.error('--chart-report requires a full backtest with --scriptpath')
+        if full_backtest and not args.no_chart_report and (explicit_report or not args.fast):
+            try:
+                args.offline_report = plan_report(args.chartreport, args.testname, args.report_template or 'review',
+                                                  args.report_template_dir, args.report_layout)
+            except (OSError, ValueError, TypeError, RecursionError) as exc:
+                parser_test.error(str(exc))
+        elif any(value is not None for value in (args.report_template, args.report_template_dir, args.report_layout)):
+            parser_test.error('Template and layout options require an enabled offline report')
         manager = Manager()
         if args.printlogtype is None:
             args.printlogtype = ['report'] if args.fast else ['ea', 'report']

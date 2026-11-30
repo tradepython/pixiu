@@ -1,3 +1,28 @@
+### [2026-11-30]
+#### Version:
+#####   Package:
+#####    pixiu: 0.191.0
+#####
+#### **Descriptions：**
+    1.Offline backtest report:
+        1) Export standalone offline HTML by default for normal CLI backtests under pxdata/reports/<run_id>/; print paths without opening the browser
+        2) Package review and compact templates and layout presets; seed only the editable starter-review example in the user template directory
+        3) Add offline layout switching and JSON imports without changing the HTML shell or resetting the chart window and selected order
+        4) Capture executed price bars, valued account snapshots, fills, partial-close lineage and settlement separately from live chart sampling; leave unverified costs unavailable
+        5) Keep legacy EA APIs, live chart messages and the Python chart replay API unchanged; verify serial and multiprocessing result parity
+        6) Keep offline export off for --fast and optimizer candidates by default; support --chart-report PATH and --no-chart-report
+        7) Stream lossless column data to reduce report size and memory without dropping trades, account snapshots or drawdown
+        8) Add five offline chart themes and local JSON theme/layout imports without changing chart data
+        9) Default to Graphite and English; add configurable report languages, per-panel hover values and saved display preferences
+        10) Save browser-wide display defaults for first-time reports while giving report-specific settings priority
+        11) Pin the price chart and allow other panels to be hidden, restored, and reordered by pointer or keyboard
+    2.Validation:
+        1) Tester and offline report suites pass: 146 tests and 76 subtests; verify chart tooltips, language switching and preference restoration in Chrome
+        2) Verify local HTML drawing, order selection and layout switching in Chrome after moving the template directory
+        3) Verify that a separate offline report inherits saved defaults and that report-specific preferences take priority
+        4) Verify both distribution archives include report templates, palettes and language files, and that the wheel loads the assets outside the repository
+        5) Compare 30- and 90-day chart demo runs and an 11,278-fill stress sample; preserve execution, equity, drawdown and native metric data across encodings
+
 ### [2026-11-24]
 #### **Descriptions：**
     1.Publication hygiene:

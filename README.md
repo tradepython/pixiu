@@ -35,8 +35,12 @@ Parameters :
     -t/--tag                tag
     -l/--datafile           data file name
     -g/--graph              open tester live chart at a URL, for example http://127.0.0.1:8051
-    --chart-report          write browser chart report HTML
-    --fast                  fast local test profile; disables explain and heavy chart replay by default
+    --chart-report PATH     override the offline HTML path or enable export in --fast (directory for multiple tests)
+    --report-template ID   offline template: review (default), compact, starter-review, or a user template
+    --report-template-dir PATH  override ~/.pixiu/report-templates/
+    --report-layout PATH   choose the initial JSON display layout
+    --no-chart-report      explicitly disable offline export
+    --fast                  fast local test profile; disables Explain, heavy chart replay and offline HTML by default
     --explain               explain collection mode: auto, on, or off
     --max-tick              override tick_max_index for quick smoke tests
 
@@ -101,6 +105,30 @@ Parameters :
     | 9  | Total Net Profit Rate(2.10.2)        | -0.69 % ↓           | -0.69 % / -0.69 % |
     ...
 
+
+Offline backtest reports
+===============================
+Normal `pixiu test` runs with an EA write a standalone HTML report under
+`pxdata/reports/<run_id>/index.html`, relative to the working directory. Open the path printed
+in the terminal; Pixiu does not open the offline report automatically. When a command runs
+multiple tests, the index compares them and links to their individual reports.
+
+Use `--chart-report PATH` to change the destination or opt in when using `--fast`. Use
+`--no-chart-report` to skip HTML export. Optimizer candidates and historical comparisons
+do not generate new HTML. Live charts (`-g`) are independent and still open automatically.
+The primary price chart stays on top. Use `Hide` and `Chart panels` to toggle other panes, or drag
+a pane's header handle to reorder it. The handle also works with the Up and Down keys.
+The `Theme` menu next to `Layout` changes colors without altering the chart layout (default: Graphite).
+Use its last
+item to import a [theme palette](samples/report_theme_ocean_copper.json) or a layout JSON file.
+Successful imports remain in the menu when the browser allows local storage for the report.
+Use `Language` to switch from the default English to Simplified Chinese. Additional JSON language
+files go under `~/.pixiu/report-locales/` and appear the next time you export. Hover over any panel to
+see the values at that time. The browser restores the report's theme, language and panel visibility
+and order on reopening if local storage is available.
+`Save display as default` uses those settings for reports opened for the first time in the same browser.
+A report's own saved settings always take priority.
+See the [offline report protocol (Chinese)](docs/backtest-report-protocol.zh.md) for templates and layouts.
 
 EA runtime version requirements
 ===============================

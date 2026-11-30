@@ -1,0 +1,17 @@
+{
+  "schema": "pixiu-report-theme-v1",
+  "name": "Ocean Copper",
+  "base": "midnight",
+  "colors": {
+    "bg": "#142127",
+    "panel": "#1e3038",
+    "ink": "#e8f2f0",
+    "line": "#415661",
+    "accent": "#f7b978",
+    "masthead": "#233c47",
+    "masthead-ink": "#ffd5a6",
+    "up": "#7eddc4",
+    "down": "#f58b74",
+    "series-1": "#f7b978"
+  }
+}

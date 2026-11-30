@@ -64,6 +64,7 @@ class EATesterPrintCollector(object):
 MAX_DATA_LENGTH = 1048576 #1MB
 class EATester(EABase):
     """EA Tester"""
+    _offline_recorder = None
     EA_EXPLAIN_SCHEMA = "pixiu-ea-explain-v1"
     EA_EXPLAIN_CHART_SCHEMA = "pixiu-explain-chart-v1"
     EA_EXPLAIN_CHART_TYPES_SCHEMA = "pixiu-ea-explain-chart-types-v1"
@@ -1129,9 +1130,11 @@ class EATester(EABase):
             self.context.orders['pending']['__ds__'] = new_a
 
         #
+        if self._offline_recorder is not None:
+            self._offline_recorder.order(self, 'pending_create', new_order)
         return EID_OK, new_order['uid']
 
-    def __add_market_order__(self, new_order, continuation=False):
+    def __add_market_order__(self, new_order, continuation=False, seeded=False):
         """add a new market order"""
         if not order_is_market(new_order['cmd']):
             return EID_EAT_INVALID_ORDER_TYPE, -1
@@ -1196,6 +1199,9 @@ class EATester(EABase):
             self.context.report['min_volume']['value'] = new_order['volume']
 
         #
+        if self._offline_recorder is not None:
+            kind = 'continuation' if continuation else ('seed_position' if seeded else 'fill')
+            self._offline_recorder.order(self, kind, new_order, effect='open' if kind == 'fill' else None)
         return EID_OK, new_order['uid']
 
     def __active_pending_order__(self, order_uid, price, comment=None, tags=None):
@@ -1538,6 +1544,7 @@ class EATester(EABase):
         if errid != EID_OK:
             return errid, dict(order_uid=order_uid, command_uid=None, sync=True)
         #
+        before = order_dict.copy() if self._offline_recorder is not None else None
         order_dict['open_price'] = order_tmp['open_price']
         if 'stop_loss' in order_tmp:
             order_dict['stop_loss'] = order_tmp['stop_loss']
@@ -1547,6 +1554,8 @@ class EATester(EABase):
         order_dict['dirty'] = False
         self.__modify_order__(order_dict)
 
+        if self._offline_recorder is not None:
+            self._offline_recorder.order(self, 'modify', order_dict, before=before)
         #
         order_log = dict(uid=order_uid, ticket=order_dict['ticket'],
                                  # time=str(datetime.utcfromtimestamp(self.current_time())),
@@ -1682,6 +1691,8 @@ class EATester(EABase):
             # Remove the old UID's reservation; the continuation restores only its remainder.
             self.context.account["margin"] = round(self.context.account["margin"] - original_margin,
                                                      self.context.default_digits)
+            if self._offline_recorder is not None:
+                self._offline_recorder.order(self, 'fill', order_dict, effect='close')
             new_volume = round(original_volume - volume, self.context.volume_precision)
         #
             if new_volume > 0:
@@ -1712,6 +1723,8 @@ class EATester(EABase):
         else:
             order_dict['status'] = OrderStatus.CANCELLED
             order_uid = self.__remove_pending_order__(order_dict)
+            if self._offline_recorder is not None:
+                self._offline_recorder.order(self, 'cancel', order_dict)
 
         return EID_OK, dict(order_uid=order_uid, order_dict=order_dict, close_price=price, close_time=close_time,
                             closed_profit=closed_profit)
@@ -2488,7 +2501,7 @@ class EATester(EABase):
                           from_uid=order_spec.get("from_uid"), to_uid=order_spec.get("to_uid"))
         status = str(order_spec.get("status", "opened")).lower()
         if order_is_market(cmd) and status != "pending":
-            errid, order_uid = self.__add_market_order__(order_dict)
+            errid, order_uid = self.__add_market_order__(order_dict, seeded=True)
         else:
             errid, order_uid = self.__add_pending_order__(order_dict)
         if errid != EID_OK:
@@ -2549,6 +2562,8 @@ class EATester(EABase):
                 order_dict = self.get_order(order_uid=order_uid)
                 if not order_is_market(order_dict['cmd']):
                     continue
+                if self._offline_recorder is not None:
+                    self._offline_recorder.reason = 'margin_stop_out'
                 errid, ret =self.close_order(order_uid, order_dict['volume'], 0, comment=comment)
                 if errid == EID_OK:
                     check_next = True
@@ -2563,6 +2578,8 @@ class EATester(EABase):
 
         if dead > 0:
             # self.close_all_orders(price, comment=comment)
+            if self._offline_recorder is not None:
+                self._offline_recorder.reason = 'margin_stop_out' if dead == 2 else 'account_deadline'
             self.close_all_orders(0, comment=comment)
             return dead
 
@@ -2599,6 +2616,8 @@ class EATester(EABase):
             # result = ds[(ds['sl_p'] <= 0) | (ds['tp_p'] >= 0)]
             result = ds[((ds['sl'] > 0) & (ds['sl_p'] <= 0)) | ((ds['tp'] > 0) & (ds['tp_p'] >= 0))]
             for r in result:
+                if self._offline_recorder is not None:
+                    self._offline_recorder.reason = 'stop_loss' if r['sl_p'] <= 0 else 'take_profit'
                 self.close_order(str(r['oid']), r['v'], None,
                                  comment='sl' if r['sl_p'] <= 0 else 'tp',
                                  update_report_func=update_report_func)
@@ -2789,9 +2808,11 @@ class EATester(EABase):
         self.__update_equity_drawdown__(equity, time)
 
         # self.add_account_log(dict(time=str(datetime.utcfromtimestamp(time)), balance=balance, margin=margin,
-        self.add_account_log(dict(time=str(utc_from_timestamp(time)), balance=balance, margin=margin,
-                                   equity=equity, free_margin=free_margin,
-                                   profit=profit))
+        point = dict(time=str(utc_from_timestamp(time)), balance=balance, margin=margin,
+                     equity=equity, free_margin=free_margin, profit=profit)
+        self.add_account_log(point)
+        if self._offline_recorder is not None:
+            self._offline_recorder.account(self, point, time)
 
         self.add_print_log()
         #
@@ -2930,6 +2951,7 @@ class EATester(EABase):
             self.on_begin_execute()
             last_call_status_time = 0
             last_account_tick_index = None
+            recorder = self._offline_recorder
             # for i in range(count):
             for i in range(self.context.tick_start_index, count):
                 try:
@@ -2944,7 +2966,12 @@ class EATester(EABase):
                         raise PXErrorCode(EID_EAT_TEST_STOP)
                     #
                     self.on_begin_tick()
+                    if recorder is not None:
+                        recorder.phase, recorder.reason = 'pre_tick', None
                     self.scenario_engine.before_tick(self)
+                    if recorder is not None:
+                        recorder.market(self)
+                        recorder.phase = 'matching'
                     self.set_account(self.context.account, expiration=expiration)
                     # #
                     ask = self.Ask()
@@ -2954,10 +2981,16 @@ class EATester(EABase):
                     last_c_price = self.Close(1)
                     c_price = self.Close()
                     exit = self.__process_order__(c_price, last_c_price, ask, last_ask, bid, last_bid)
+                    if recorder is not None:
+                        recorder.phase, recorder.reason = 'post_order_processing', None
                     self.scenario_engine.after_order_processing(self)
                     #
                     if exit == 0:
+                        if recorder is not None:
+                            recorder.phase = 'ea'
                         self.do_tick()
+                    if recorder is not None:
+                        recorder.phase = 'post_tick'
                     self.scenario_engine.after_tick(self)
                     self.__update_account_log(ticket)
                     last_account_tick_index = self.context.tick_current_index
@@ -2990,6 +3023,8 @@ class EATester(EABase):
                 elif self.context.tick_current_index >= count:
                     self.context.tick_current_index = count - 1
                 # Each side must close at its executable quote, not a shared Close().
+                if recorder is not None:
+                    recorder.phase, recorder.reason = 'settlement', 'test_end_liquidation'
                 liquidation_errid, liquidation = self.close_all_orders(0, comment="stop")
                 self.context.ctx['liquidation'] = liquidation
                 self.__update_account_log(ticket)

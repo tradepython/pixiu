@@ -1189,8 +1189,8 @@ class PiXiuTests(TestCase):
         explain_args = SimpleNamespace(fast=True, explain="on", chartreport="report.html", max_tick=None)
         explain_options = MainApp.build_test_runtime_options(explain_args)
         self.assertTrue(explain_options["explain_enabled"])
-        self.assertTrue(explain_options["collect_graph_data"])
-        self.assertTrue(explain_options["collect_chart_replay"])
+        self.assertFalse(explain_options["collect_graph_data"])
+        self.assertFalse(explain_options["collect_chart_replay"])
 
         normal_args = SimpleNamespace(fast=False, explain="auto", chartreport=None, max_tick=None)
         normal_options = MainApp.build_test_runtime_options(normal_args)

@@ -99,6 +99,35 @@ def PX_InitScriptSettings():
 忽略该注释。版本范围、脚本库检查、预发布规则及宿主接入方式见
 [EA 运行库版本要求](docs/ea-runtime-requirements.zh.md)。
 
+离线回测报表
+===============================
+在仓库根目录运行以下示例。普通回测默认生成 HTML，结束后在终端打印路径，不自动打开浏览器：
+
+```bash
+pixiu test -c samples/chart_demo.json -n chartDemoUSDCHF \
+  -s samples/chart_demo_ea.py
+```
+
+默认入口是当前工作目录下的 `pxdata/reports/<run_id>/index.html`。一次运行多个测试时，
+入口是对比页，可点击查看每个测试的详情。用 `--chart-report PATH` 自定义路径（多个测试需指定目录），
+用 `--no-chart-report` 跳过导出。`--fast` 默认不导出，可用 `--chart-report PATH` 显式开启；
+`pixiu optimize` 的候选不生成报表。`-g` 的实时图表仍单独自动打开。
+
+`--report-template compact` 选择紧凑模板，`--report-template starter-review` 使用可编辑的
+用户示例。HTML 打开后，`Layout` 切换显示布局，`Theme` 切换配色（默认 Graphite），
+`Language` 切换 English（默认）或简体中文。可用 `--report-layout samples/report_layout_zh_cn.json`
+直接生成以中文打开的报表。
+在主题菜单最下方的 `Import theme or layout…` 导入[配色示例](samples/report_theme_ocean_copper.json)
+或[布局示例](samples/report_layout_equity_first.json)。浏览器允许本地存储时，以后可从同一菜单重选。
+主价格图固定在顶部；其他图可用标题栏的 `Hide` 隐藏，再从 `Chart panels` 勾选恢复。
+拖动副图标题旁的排序把手即可调整顺序，聚焦把手后也可以用上下方向键移动。
+悬停可查看对应时间的开高低收、指标、净值或回撤。允许浏览器本地存储时，重开同一份报表
+会恢复上次的主题、语言、副图顺序和显隐。新增语言文件可放到 `~/.pixiu/report-locales/`，
+下次导出时将出现在语言列表里。
+点语言菜单旁的「保存为默认显示设置」，可让同一浏览器中首次打开的报表沿用当前的主题、
+语言和匹配副图的顺序与显隐；已有报表优先恢复它自己的设置。
+目录、模板和限制见[离线回测报表协议](docs/backtest-report-protocol.zh.md)。
+
 人工干预协议草案
 ===============================
 [人工干预与操作重放协议](docs/manual-intervention-protocol.zh.md) 定义本地与服务端共用的

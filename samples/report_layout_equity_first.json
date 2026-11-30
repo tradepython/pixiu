@@ -1,0 +1,14 @@
+{
+  "schema": "pixiu-report-layout-v1",
+  "template": "review",
+  "theme": "dark",
+  "panes": [
+    {"id": "price", "role": "price", "visible": true, "height_ratio": 0.58},
+    {"id": "account", "role": "account", "visible": true, "height_ratio": 0.24},
+    {"id": "rsi", "role": "indicator", "visible": true, "height_ratio": 0.18}
+  ],
+  "indicators": [
+    {"id": "ema20", "formula": "ema", "formula_version": "1", "pane_id": "price", "dataset": "active", "params": {"period": 20}},
+    {"id": "rsi14", "formula": "rsi", "formula_version": "1", "pane_id": "rsi", "dataset": "active", "params": {"period": 14}}
+  ]
+}
