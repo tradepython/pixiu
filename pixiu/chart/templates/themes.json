@@ -1,0 +1,52 @@
+{
+  "light": {
+    "name": "Studio Light", "scheme": "light",
+    "colors": {
+      "bg": "#eaf1ed", "panel": "#fbfcfa", "ink": "#193237", "muted": "#4d6566", "line": "#cbd8d2",
+      "accent": "#195f53", "negative": "#a03930", "masthead": "#183a42", "masthead-ink": "#ffffff",
+      "up": "#16876e", "down": "#bc5542", "entry": "#3679af", "exit": "#b67025",
+      "equity": "#397c93", "balance": "#4b9574", "drawdown": "#b05240",
+      "series-1": "#a66514", "series-2": "#3d729f", "series-3": "#955879", "series-4": "#147862"
+    }
+  },
+  "dark": {
+    "name": "Graphite", "scheme": "dark",
+    "colors": {
+      "bg": "#141719", "panel": "#202427", "ink": "#f1eee9", "muted": "#bdbab4", "line": "#444b4f",
+      "accent": "#f1bd70", "negative": "#ff9e90", "masthead": "#2a2d30", "masthead-ink": "#f6ddba",
+      "up": "#78d6ad", "down": "#f48478", "entry": "#78bcea", "exit": "#f0ba65",
+      "equity": "#7fb5df", "balance": "#9dc79b", "drawdown": "#f18c7e",
+      "series-1": "#efbb6e", "series-2": "#8ab9e0", "series-3": "#da9ebf", "series-4": "#7bc8b4"
+    }
+  },
+  "midnight": {
+    "name": "Midnight Navy", "scheme": "dark",
+    "colors": {
+      "bg": "#0b1728", "panel": "#13243a", "ink": "#e4eef9", "muted": "#adc0d7", "line": "#344c66",
+      "accent": "#84d1ff", "negative": "#ffa5a0", "masthead": "#102e4e", "masthead-ink": "#d8efff",
+      "up": "#4fdcbf", "down": "#ff8d89", "entry": "#86bbff", "exit": "#ffc879",
+      "equity": "#84d1ff", "balance": "#80d1bc", "drawdown": "#f695aa",
+      "series-1": "#ffca7c", "series-2": "#83bdff", "series-3": "#caabef", "series-4": "#63d4b4"
+    }
+  },
+  "paper": {
+    "name": "Warm Paper", "scheme": "light",
+    "colors": {
+      "bg": "#eee4d4", "panel": "#fffaf1", "ink": "#3e3026", "muted": "#705e50", "line": "#d8c7b3",
+      "accent": "#85431d", "negative": "#a13d2b", "masthead": "#e6d2b3", "masthead-ink": "#3c2c24",
+      "up": "#377552", "down": "#b34733", "entry": "#486880", "exit": "#a26b26",
+      "equity": "#467785", "balance": "#597648", "drawdown": "#b54c39",
+      "series-1": "#9c631d", "series-2": "#486791", "series-3": "#985976", "series-4": "#41765e"
+    }
+  },
+  "terminal": {
+    "name": "Terminal Green", "scheme": "dark",
+    "colors": {
+      "bg": "#101c16", "panel": "#172a20", "ink": "#e3f2dc", "muted": "#b0c7aa", "line": "#405d4b",
+      "accent": "#a9e58f", "negative": "#ffab86", "masthead": "#1d3626", "masthead-ink": "#c6f3ae",
+      "up": "#9ae987", "down": "#f78b72", "entry": "#78c2e0", "exit": "#efc66a",
+      "equity": "#8cd0ab", "balance": "#d1e987", "drawdown": "#f29d77",
+      "series-1": "#e8ce79", "series-2": "#81bddc", "series-3": "#dfa2c4", "series-4": "#a2e098"
+    }
+  }
+}

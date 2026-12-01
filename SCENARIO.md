@@ -14,7 +14,7 @@ Put `scenario` under `tests.<test_name>`:
     "scenario_demo": {
       "symbol": "USDCHF",
       "account": "default",
-      "tick_data": "./usdchf_m1_20210315-0415.csv",
+      "tick_data": "./synthetic_usdchf_m1.csv",
       "scenario": {
       }
     }
@@ -139,7 +139,7 @@ Order fields:
 
 Seeds tester persistent runtime data before the main tick loop starts.
 
-This is useful when an EA needs existing strategy-specific runtime state, such as an `open_info_<SYMBOL>` record, in addition to existing orders.
+Use this to initialize an EA's saved state independently of its orders. The key and payload below are examples, not required Pixiu fields.
 
 Example:
 
@@ -148,12 +148,10 @@ Example:
   "data": [
     {
       "scope": "ACCOUNT_EA",
-      "name": "open_info_EURUSD",
+      "name": "demo_state",
       "data": {
-        "symbol": "EURUSD",
-        "status": "running",
-        "stage": 5,
-        "orders": ["7001", "7002", "7003", "7004"]
+        "enabled": true,
+        "processed_ticks": 12
       }
     }
   ]
@@ -173,9 +171,9 @@ Supported fields:
 {
   "data": {
     "ACCOUNT_EA": {
-      "open_info_EURUSD": {
-        "symbol": "EURUSD",
-        "status": "running"
+      "demo_state": {
+        "enabled": true,
+        "processed_ticks": 12
       }
     }
   }
@@ -483,11 +481,10 @@ Example:
   "at_tick": 20,
   "params": {
     "scope": "ACCOUNT_EA",
-    "name": "open_info_EURUSD",
+    "name": "demo_state",
     "data": {
-      "symbol": "EURUSD",
-      "status": "running",
-      "stage": 6
+      "enabled": false,
+      "processed_ticks": 20
     }
   }
 }
@@ -504,7 +501,7 @@ Supported `params`:
 
 Test config `script_settings` are merged on top of EA defaults from `PX_InitScriptSettings()` and `AddParam()`.
 
-This allows test config values such as `grid_pips`, `orders_queue_timeout_seconds`, and `risk_min_spread_multiplier` to override EA defaults while keeping the original parameter metadata.
+This allows test config values, such as an EA's `entry_threshold_points`, `max_positions`, or `cooldown_ticks`, to override defaults while keeping the original parameter metadata.
 
 Example:
 
@@ -514,9 +511,9 @@ Example:
     "extreme_case": {
       "script_settings": {
         "params": {
-          "grid_pips": 8,
-          "orders_queue_timeout_seconds": 3,
-          "risk_min_spread_multiplier": 1.25
+          "entry_threshold_points": 8,
+          "max_positions": 3,
+          "cooldown_ticks": 5
         }
       }
     }
@@ -530,7 +527,7 @@ You can also override a parameter using the full parameter payload:
 {
   "script_settings": {
     "params": {
-      "grid_pips": {
+      "entry_threshold_points": {
         "value": 8
       }
     }
@@ -546,7 +543,7 @@ You can also override a parameter using the full parameter payload:
     "scenario_demo": {
       "symbol": "USDCHF",
       "account": "default",
-      "tick_data": "./usdchf_m1_20210315-0415.csv",
+      "tick_data": "./synthetic_usdchf_m1.csv",
       "scenario": {
         "initial_state": {
           "account_overrides": {
@@ -644,4 +641,5 @@ You can also override a parameter using the full parameter payload:
 ## Files
 
 - Example config: [samples/scenario_sample.json](samples/scenario_sample.json)
+- The example uses [synthetic quotes](samples/synthetic_usdchf_m1.csv), not historical broker data.
 - Core implementation: [pixiu/tester/scenario.py](pixiu/tester/scenario.py)

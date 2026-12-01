@@ -14,7 +14,7 @@
     "scenario_demo": {
       "symbol": "USDCHF",
       "account": "default",
-      "tick_data": "./usdchf_m1_20210315-0415.csv",
+      "tick_data": "./synthetic_usdchf_m1.csv",
       "scenario": {
       }
     }
@@ -139,7 +139,7 @@
 
 用于在主 tick 循环开始前写入 tester 的持久运行态数据。
 
-当 EA 除了已有订单之外，还依赖已有策略运行态信息时会用到它，例如 `open_info_<SYMBOL>` 记录。
+可用它独立于已有订单初始化 EA 的持久状态。下面的键和值只是通用示例，不是 Pixiu 规定的字段。
 
 示例：
 
@@ -148,12 +148,10 @@
   "data": [
     {
       "scope": "ACCOUNT_EA",
-      "name": "open_info_EURUSD",
+      "name": "demo_state",
       "data": {
-        "symbol": "EURUSD",
-        "status": "running",
-        "stage": 5,
-        "orders": ["7001", "7002", "7003", "7004"]
+        "enabled": true,
+        "processed_ticks": 12
       }
     }
   ]
@@ -173,9 +171,9 @@
 {
   "data": {
     "ACCOUNT_EA": {
-      "open_info_EURUSD": {
-        "symbol": "EURUSD",
-        "status": "running"
+      "demo_state": {
+        "enabled": true,
+        "processed_ticks": 12
       }
     }
   }
@@ -483,11 +481,10 @@
   "at_tick": 20,
   "params": {
     "scope": "ACCOUNT_EA",
-    "name": "open_info_EURUSD",
+    "name": "demo_state",
     "data": {
-      "symbol": "EURUSD",
-      "status": "running",
-      "stage": 6
+      "enabled": false,
+      "processed_ticks": 20
     }
   }
 }
@@ -504,7 +501,7 @@
 
 测试配置里的 `script_settings` 会合并到 EA 通过 `PX_InitScriptSettings()` 和 `AddParam()` 生成的默认配置上。
 
-这样测试配置中的 `grid_pips`、`orders_queue_timeout_seconds`、`risk_min_spread_multiplier` 等值可以覆盖 EA 默认参数，同时保留原有参数元数据。
+例如可以在测试配置中覆盖 EA 声明的 `entry_threshold_points`、`max_positions` 或 `cooldown_ticks`，同时保留原有参数元数据。
 
 示例：
 
@@ -514,9 +511,9 @@
     "extreme_case": {
       "script_settings": {
         "params": {
-          "grid_pips": 8,
-          "orders_queue_timeout_seconds": 3,
-          "risk_min_spread_multiplier": 1.25
+          "entry_threshold_points": 8,
+          "max_positions": 3,
+          "cooldown_ticks": 5
         }
       }
     }
@@ -530,7 +527,7 @@
 {
   "script_settings": {
     "params": {
-      "grid_pips": {
+      "entry_threshold_points": {
         "value": 8
       }
     }
@@ -546,7 +543,7 @@
     "scenario_demo": {
       "symbol": "USDCHF",
       "account": "default",
-      "tick_data": "./usdchf_m1_20210315-0415.csv",
+      "tick_data": "./synthetic_usdchf_m1.csv",
       "scenario": {
         "initial_state": {
           "account_overrides": {
@@ -644,5 +641,6 @@
 ## 相关文件
 
 - 示例配置：[samples/scenario_sample.json](samples/scenario_sample.json)
+- 示例使用[合成行情](samples/synthetic_usdchf_m1.csv)，不是券商历史数据。
 - 核心实现：[pixiu/tester/scenario.py](pixiu/tester/scenario.py)
 - 英文版文档：[SCENARIO.md](SCENARIO.md)

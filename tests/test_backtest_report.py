@@ -126,7 +126,7 @@ def test_report_languages_discovered_and_configurable(tmp_path, monkeypatch):
 def _config(folder, commission=0, scenario=None):
     config = json.loads(CONFIG.read_text())
     main = config['tests'][CASE]
-    main['tick_data'] = str(REPO / 'tests' / 'usdchf_m1_20210315-0415.csv')
+    main['tick_data'] = str(REPO / 'samples' / 'synthetic_usdchf_m1.csv')
     main['commission'] = commission
     if scenario is not None:
         main['scenario'] = scenario

@@ -1,0 +1,11 @@
+{
+  "schema": "pixiu-report-layout-v1",
+  "template": "compact",
+  "theme": "dark",
+  "panes": [
+    {"id":"price","role":"price","visible":true,"height_ratio":0.75},
+    {"id":"account","role":"account","visible":true,"height_ratio":0.25}
+  ],
+  "indicators": [],
+  "summary_cards": ["total_net_profit","max_drawdown","total_trades"]
+}

@@ -9,6 +9,7 @@ import pytz
 from datetime import datetime, timedelta
 import sys
 import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import (TestCase, TestLoader, TestSuite, TextTestRunner, skip, skipIf)
 
@@ -30,7 +31,8 @@ import pyjson5 as json5
 debug_some_tests = False
 # debug_some_tests = True
 
-data = np.genfromtxt('usdchf_m1_20210315-0415.csv', delimiter=',',
+SYNTHETIC_QUOTES = Path(__file__).resolve().parents[1] / 'samples' / 'synthetic_usdchf_m1.csv'
+data = np.genfromtxt(SYNTHETIC_QUOTES, delimiter=',',
                      dtype=[('s', object), ('t', float), ('o', float), ('h', float), ('c', float),
                             ('l', float), ('v', float), ('a', float), ('b', float), ], skip_header=1)
 new_a = np.array(data,
@@ -87,7 +89,7 @@ def pandas_to_tf_data(src, timeframe):
 
 #
 # df = pd.DataFrame()
-# df = pd.read_csv('usdchf_m1_20210315-0415.csv', sep=',')
+# df = pd.read_csv(SYNTHETIC_QUOTES, sep=',')
 # pta.sma(df['c'], length=5)
 
 
@@ -3371,12 +3373,10 @@ class PiXiuTests(TestCase):
     @skipIf(debug_some_tests, "debug some tests")
     def test_ea_tester_scenario_account_ea_runtime_data(self):
         """Test EA Tester scenario initial ACCOUNT_EA runtime data"""
-        data_name = "open_info_USDCHF"
+        data_name = "demo_state_USDCHF"
         data = {
-            "symbol": "USDCHF",
-            "status": "running",
-            "orders": ["7001", "7002"],
-            "stage": 5,
+            "enabled": True,
+            "processed_ticks": 12,
         }
         self.eat_params['tick_max_index'] = 2
         self.eat_params['script_path'] = os.path.abspath("scripts/v1/ts_scenario.py")

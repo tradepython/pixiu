@@ -192,7 +192,7 @@ json 格式:
   "tests": {
     "testUSDCHF": {
       "symbol": "USDCHF",
-      "tick_data": "usdchf_m1_20210315-0415.csv",
+      "tick_data": "synthetic_usdchf_m1.csv",
       "start_time": "2021-03-15",
       "end_time": "2021-04-16",
       "max_tick": 100,
@@ -258,7 +258,7 @@ json 格式:
 ```json
 "testUSDCHF": {
   "symbol": "USDCHF",
-  "tick_data": "usdchf_m1_20210315-0415.csv",
+  "tick_data": "synthetic_usdchf_m1.csv",
   "start_time": "2021-03-15",
   "end_time": "2021-04-16",
   "max_tick": 100,

@@ -1,0 +1,67 @@
+name: Publish Pixiu to PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  build:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build wheel and source distribution
+        run: python -m pip install build twine && python -m build
+      - name: Validate release artifacts
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tag must use the vMAJOR.MINOR.PATCH format." >&2
+            exit 1
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          wheel="dist/pixiu-$version-py3-none-any.whl"
+          if [[ ! -f "$wheel" || ! -f "dist/pixiu-$version.tar.gz" ]]; then
+            echo "The release tag $GITHUB_REF_NAME must match the version in setup.py." >&2
+            exit 1
+          fi
+          python -m twine check --strict dist/*
+          python - "$wheel" <<'PY'
+          import sys
+          from zipfile import ZipFile
+
+          required = {"viewer.js", "viewer.css", "themes.json", "locales/en.json", "locales/zh-CN.json"}
+          for template in ("review", "compact", "starter-review"):
+              required.update(f"{template}/{name}" for name in ("index.html", "template.json", "style.css"))
+          required.update({"review/layout.json", "compact/layout.json"})
+          with ZipFile(sys.argv[1]) as wheel:
+              missing = {f"pixiu/chart/templates/{name}" for name in required} - set(wheel.namelist())
+          if missing:
+              sys.exit("Missing offline report assets:\n" + "\n".join(sorted(missing)))
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

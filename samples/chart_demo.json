@@ -44,9 +44,9 @@
   "tests": {
     "chartDemoUSDCHF": {
       "symbol": "USDCHF",
-      "tick_data": "../tests/usdchf_m1_20210315-0415.csv",
-      "start_time": "2021-03-15",
-      "end_time": "2021-03-18",
+      "tick_data": "synthetic_usdchf_m1.csv",
+      "start_time": "2021-03-15T00:00:00Z",
+      "end_time": "2021-03-18T00:00:00Z",
       "tick_max_index": 180,
       "balance": 10000,
       "leverage": 100,

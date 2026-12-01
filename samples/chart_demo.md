@@ -4,7 +4,7 @@ This sample exercises the browser chart replay and the optional on-demand EA Exp
 
 ## Files
 
-- `chart_demo.json`: backtest config using the local USDCHF sample data.
+- `chart_demo.json`: backtest config using synthetic USDCHF minute quotes. See [fixture provenance](synthetic-quotes.md).
 - `chart_demo_ea.py`: demo EA that plots moving averages, support/resistance, expected entry lines, demo orders, and explain events.
 - `run_chart_demo.py`: helper runner that writes a browser HTML report, an explain chart JSON file, and a standalone explain chart PNG.
 

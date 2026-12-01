@@ -1,9 +1,53 @@
 {
+  "accounts": {
+    "default": {
+      "balance": 10000.0,
+      "equity": 10000.0,
+      "margin": 0,
+      "free_margin": 10000.0,
+      "credit": 0.0,
+      "profit": 0.0,
+      "margin_level": 0,
+      "leverage": 100,
+      "currency": "USD",
+      "free_margin_mode": 0,
+      "stop_out_level": 0,
+      "stop_out_mode": 0,
+      "company": "PXTester",
+      "name": "Scenario Demo",
+      "number": "000",
+      "server": "PXTester",
+      "trade_mode": 0,
+      "limit_orders": 500,
+      "margin_so_mode": 0,
+      "trade_allowed": true,
+      "trade_expert": 1,
+      "margin_so_call": 0.0,
+      "margin_so_so": 0.0,
+      "commission": 0.0
+    }
+  },
+  "symbols": {
+    "USDCHF": {
+      "symbol": "USDCHF",
+      "spread": 15,
+      "digits": 5,
+      "stop_level": 0,
+      "volume_min": 0.01,
+      "trade_contract_size": 100000,
+      "point": 0.00001,
+      "currency_profit": "CHF",
+      "currency_base": "USD",
+      "currency_margin": "USD"
+    }
+  },
   "tests": {
     "scenario_demo": {
       "symbol": "USDCHF",
       "account": "default",
-      "tick_data": "./usdchf_m1_20210315-0415.csv",
+      "tick_data": "./synthetic_usdchf_m1.csv",
+      "start_time": "2021-03-15T00:00:00Z",
+      "end_time": "2021-03-18T00:00:00Z",
       "scenario": {
         "initial_state": {
           "account_overrides": {
