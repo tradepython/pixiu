@@ -1,3 +1,18 @@
+### [2026-12-01]
+#### Version:
+#####   Package:
+#####    pixiu: 0.191.1
+#####
+#### **Descriptions：**
+    1.Packaging and release:
+        1) Include the offline report viewer, templates, themes, and language files in release builds
+        2) Add GitHub Actions publishing via PyPI Trusted Publishing for formal releases, with checks for matching tags, valid artifacts, and required report resources
+    2.Samples and documentation:
+        1) Replace unverified quote samples with a reproducible, offline-generated USDCHF minute fixture
+        2) Keep the sample backtests and UTC fixture coverage, and use strategy-neutral runtime-state examples in both Scenario documents
+    3.Validation:
+        1) Run the full regression suite and validate the wheel and source archive against the release workflow
+
 ### [2026-11-30]
 #### Version:
 #####   Package:
